@@ -20,11 +20,15 @@ import type { Category, Item, LngLat, Route } from "@/lib/types";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
+export type CameraView = { center: LngLat; zoom: number; pitch?: number; bearing?: number };
+
 export type Pin = { item: Item & { place: NonNullable<Item["place"]> }; category: Category };
 
 export type MapApi = {
   fit: (points: LngLat[], padding: PaddingOptions, opts?: { maxZoom?: number; duration?: number }) => void;
   flyTo: (to: LngLat, padding: PaddingOptions, zoom?: number) => void;
+  /** A cinematic camera move: centre, zoom, tilt and rotation together. */
+  scenic: (view: CameraView, duration?: number) => void;
   getCenter: () => LngLat;
   zoomBy: (delta: number) => void;
   resetNorth: () => void;
@@ -44,6 +48,8 @@ type Props = {
   /** The user's home, drawn as a house marker. */
   home?: LngLat | null;
   initialCenter: LngLat;
+  /** Optional opening camera (zoom, tilt, rotation) for the initial centre. */
+  initialView?: { zoom: number; pitch?: number; bearing?: number };
   onPinClick: (id: string) => void;
   /** Unpinned suggestions from OpenStreetMap, drawn as small hollow markers. */
   nearby?: { place: NearbyPlace; category: Category }[];
@@ -161,6 +167,7 @@ export default function MapView({
   userLoc,
   home,
   initialCenter,
+  initialView,
   onPinClick,
   nearby = [],
   selectedNearbyId,
@@ -188,7 +195,9 @@ export default function MapView({
       style: buildStyle(themeRef.current),
       center: [initialCenter.lng, initialCenter.lat],
       // City level: no zooming out to the whole globe.
-      zoom: 11,
+      zoom: initialView?.zoom ?? 11,
+      pitch: initialView?.pitch ?? 0,
+      bearing: initialView?.bearing ?? 0,
       minZoom: 9,
       attributionControl: false,
       maxPitch: 60,
@@ -237,6 +246,16 @@ export default function MapView({
           // would be counted twice by later fitBounds calls.
           offset: offsetFor(padding),
           duration: far(to) ? 0 : 1100,
+          essential: true,
+        }),
+      scenic: (view, duration = 2600) =>
+        map.flyTo({
+          center: [view.center.lng, view.center.lat],
+          zoom: view.zoom,
+          pitch: view.pitch ?? map.getPitch(),
+          bearing: view.bearing ?? map.getBearing(),
+          duration: far(view.center) ? 0 : duration,
+          curve: 1.2,
           essential: true,
         }),
       getCenter: () => {

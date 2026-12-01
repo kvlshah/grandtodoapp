@@ -11,7 +11,6 @@ import {
   formatDuration,
   geolocationGranted,
   getCurrentPosition,
-  guessCenter,
   reverseGeocode,
 } from "@/lib/geo";
 import type { Theme } from "@/lib/mapStyle";
@@ -20,7 +19,7 @@ import { useStore } from "@/lib/store";
 import { startSync, useSync } from "@/lib/sync";
 import type { Category, Item, LngLat, Route, Scope } from "@/lib/types";
 import Editor, { type Draft } from "./Editor";
-import MapView, { type MapApi, type Pin } from "./MapView";
+import MapView, { type CameraView, type MapApi, type Pin } from "./MapView";
 import { AccountModal, CategoryModal, ConfirmModal, HomeModal, ListModal } from "./Modals";
 import Onboarding from "./Onboarding";
 import Panel from "./Panel";
@@ -41,8 +40,13 @@ type Toast = { id: number; msg: string; undo?: () => void };
 type Confirm = { title: string; body: string; confirm: string; run: () => void };
 type Nearby = { categoryId: string; status: "loading" | "ready"; places: NearbyPlace[] };
 
-/** Where the map starts before we know where the user is. */
-const START_CENTER = guessCenter();
+/**
+ * With no location, home or tasks yet, the map opens on Miami: downtown, the bay and
+ * Miami Beach, tilted and turned a little so the skyline and water read like a game map.
+ */
+const MIAMI: CameraView = { center: { lng: -80.168, lat: 25.784 }, zoom: 12.6, pitch: 48, bearing: -18 };
+const MIAMI_OPENING = { zoom: 11.4, pitch: 30, bearing: -10 };
+const START_CENTER = MIAMI.center;
 
 const ONBOARDED_KEY = "grandtodo:onboarded";
 function needsOnboarding() {
@@ -230,7 +234,7 @@ export default function App() {
       }
       const pts = fitPoints(pins);
       if (pts.length) api.fit(pts, padding(), { duration: 2000 });
-      else api.flyTo(START_CENTER, padding(), 12);
+      else api.scenic(MIAMI);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, onboarding]);
@@ -573,7 +577,8 @@ export default function App() {
         selectedId={detailId}
         route={route}
         userLoc={userLoc}
-        initialCenter={home ?? START_CENTER}
+        initialCenter={home ?? (pins.length ? pins[0].item.place : START_CENTER)}
+        initialView={!home && !pins.length ? MIAMI_OPENING : undefined}
         // While you're at home, the location dot already marks it.
         home={home && !(userLoc && distance(userLoc, home) < 150) ? home : null}
         onPinClick={openItem}
