@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, Inter } from "next/font/google";
 import "./globals.css";
@@ -49,7 +50,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${ui.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Cookie-free visitor and page-view counts (Vercel Web Analytics). */}
+        <Analytics />
+      </body>
     </html>
   );
 }
