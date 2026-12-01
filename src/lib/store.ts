@@ -35,8 +35,6 @@ try {
   if (typeof localStorage !== "undefined" && !localStorage.getItem("grandtodo:v1")) {
     const old = localStorage.getItem("blip:v1");
     if (old) localStorage.setItem("grandtodo:v1", old);
-    const theme = localStorage.getItem("blip:theme");
-    if (theme) localStorage.setItem("grandtodo:theme", theme);
   }
 } catch {
   /* ignore */

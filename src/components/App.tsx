@@ -57,15 +57,17 @@ function needsOnboarding() {
   }
 }
 
+/** Only a theme the user picked is remembered; everyone else gets the light map. */
+const THEME_KEY = "grandtodo:theme-choice";
+
 function initialTheme(): Theme {
   try {
-    const saved = localStorage.getItem("grandtodo:theme");
+    const saved = localStorage.getItem(THEME_KEY);
     if (saved === "day" || saved === "night") return saved;
   } catch {
     /* ignore */
   }
-  const h = new Date().getHours();
-  return h >= 19 || h < 6 ? "night" : "day";
+  return "day";
 }
 
 export default function App() {
@@ -113,13 +115,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === "day" ? "night" : "day";
+    setTheme(next);
     try {
-      localStorage.setItem("grandtodo:theme", theme);
+      localStorage.setItem(THEME_KEY, next);
     } catch {
       /* ignore */
     }
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+  };
 
   // Keep tasks synced to the account while signed in (no-op without Supabase).
   useEffect(() => startSync(), []);
@@ -637,7 +644,7 @@ export default function App() {
           <div className={`map-ctrls${detail || nearbySelected ? " has-card" : ""}`}>
             <button
               className="fab"
-              onClick={() => setTheme(theme === "day" ? "night" : "day")}
+              onClick={toggleTheme}
               aria-label={theme === "day" ? "Switch to night map" : "Switch to day map"}
               title={theme === "day" ? "Night" : "Day"}
             >
